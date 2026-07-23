@@ -119,6 +119,18 @@ def parse_arguments(
     # Strategy 3: ast.literal_eval
     try:
         parsed_value = ast.literal_eval(json_value)
+        if (
+            arg_type != "number"
+            and isinstance(parsed_value, (int, float, complex))
+            and not isinstance(parsed_value, bool)
+        ):
+            # Strategy 1 already rejected this text as JSON, so a numeric result
+            # here means Python-only numeric syntax that JSON does not accept:
+            # PEP 515 underscores ("123_456" -> 123456), hex/octal/binary
+            # literals ("0x1f" -> 31), a leading "+". Values shaped like that
+            # are identifiers far more often than numbers, and rewriting them
+            # silently corrupts the argument. Keep the raw text.
+            return json_value, True
         return parsed_value, True
     except (ValueError, SyntaxError):
         pass

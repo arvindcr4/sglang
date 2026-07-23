@@ -2787,6 +2787,24 @@ class TestGlm4MoeDetector(unittest.TestCase):
         ]
         self.detector = Glm4MoeDetector()
 
+    def test_python_only_numeric_literals_stay_strings(self):
+        """String args that look like Python numeric literals must survive verbatim.
+
+        ast.literal_eval applies PEP 515, so "123_456" became the int 123456 and
+        "0x1f" became 31, corrupting ID-shaped arguments. See issue #30644.
+        """
+        text = (
+            "<tool_call>get_weather\n"
+            "<arg_key>city</arg_key>\n<arg_value>123_456</arg_value>\n"
+            "<arg_key>date</arg_key>\n<arg_value>0x1f</arg_value>\n"
+            "</tool_call>"
+        )
+        result = self.detector.detect_and_parse(text, self.tools)
+        self.assertEqual(len(result.calls), 1)
+        self.assertEqual(
+            result.calls[0].parameters, '{"city": "123_456", "date": "0x1f"}'
+        )
+
     def test_multiple_tool_calls(self):
         text = (
             "<tool_call>get_weather\n"
@@ -3066,6 +3084,24 @@ class TestGlm47MoeDetector(unittest.TestCase):
             ),
         ]
         self.detector = Glm47MoeDetector()
+
+    def test_python_only_numeric_literals_stay_strings(self):
+        """String args that look like Python numeric literals must survive verbatim.
+
+        ast.literal_eval applies PEP 515, so "123_456" became the int 123456 and
+        "0x1f" became 31, corrupting ID-shaped arguments. See issue #30644.
+        """
+        text = (
+            "<tool_call>get_weather"
+            "<arg_key>city</arg_key><arg_value>123_456</arg_value>"
+            "<arg_key>date</arg_key><arg_value>0x1f</arg_value>"
+            "</tool_call>"
+        )
+        result = self.detector.detect_and_parse(text, self.tools)
+        self.assertEqual(len(result.calls), 1)
+        self.assertEqual(
+            result.calls[0].parameters, '{"city": "123_456", "date": "0x1f"}'
+        )
 
     def test_multiple_tool_calls(self):
         text = (
